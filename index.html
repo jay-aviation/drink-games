@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0f0f1a">
+<title>酒局小游戏</title>
+<style>
+:root {
+  --bg: #0f0f1a;
+  --card: #1a1a2e;
+  --accent: #e94560;
+  --accent2: #ff6b6b;
+  --gold: #f0c040;
+  --text: #eaeaea;
+  --sub: #999;
+  --green: #2ecc71;
+  --blue: #3498db;
+  --purple: #9b59b6;
+  --orange: #e67e22;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* ── Home ── */
+.home { padding: 24px 16px 40px; max-width: 480px; margin: 0 auto; }
+.home h1 { text-align:center; font-size:28px; margin-bottom:4px; letter-spacing:2px; }
+.home .subtitle { text-align:center; color:var(--sub); font-size:13px; margin-bottom:24px; }
+
+.game-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.game-card {
+  background:var(--card); border-radius:16px; padding:20px 14px;
+  text-align:center; cursor:pointer; transition:transform .15s, box-shadow .15s;
+  border:1px solid transparent;
+}
+.game-card:active { transform:scale(.96); }
+.game-card .icon { font-size:40px; margin-bottom:8px; display:block; }
+.game-card .name { font-size:16px; font-weight:700; margin-bottom:3px; }
+.game-card .hint { font-size:11px; color:var(--sub); }
+.game-card.c1 { border-color:rgba(233,68,96,.3); }
+.game-card.c2 { border-color:rgba(240,192,64,.3); }
+.game-card.c3 { border-color:rgba(46,204,113,.3); }
+.game-card.c4 { border-color:rgba(155,89,182,.3); }
+.game-card.c5 { border-color:rgba(52,152,219,.3); }
+
+/* ── Game Page ── */
+.game-page { display:none; padding:16px; max-width:480px; margin:0 auto; min-height:100dvh; }
+.game-page.active { display:block; }
+
+.top-bar { display:flex; align-items:center; gap:12px; margin-bottom:20px; }
+.back-btn {
+  background:var(--card); border:none; color:var(--text); width:40px; height:40px;
+  border-radius:12px; font-size:20px; cursor:pointer; display:flex;
+  align-items:center; justify-content:center;
+}
+.game-title { font-size:20px; font-weight:700; }
+.game-body { text-align:center; }
+
+/* ── Spinner ── */
+.spinner-wrap { position:relative; width:260px; height:260px; margin:20px auto; }
+.spinner-canvas { width:100%; height:100%; }
+.spinner-arrow {
+  position:absolute; top:-14px; left:50%; transform:translateX(-50%);
+  font-size:28px; filter:drop-shadow(0 2px 4px rgba(0,0,0,.5)); z-index:2;
+}
+.spin-btn {
+  background:var(--accent); color:#fff; border:none; padding:14px 48px;
+  border-radius:30px; font-size:18px; font-weight:700; cursor:pointer;
+  margin-top:12px; letter-spacing:1px; transition:transform .1s;
+}
+.spin-btn:active { transform:scale(.95); }
+.spin-btn:disabled { opacity:.5; pointer-events:none; }
+
+.result-area { margin-top:16px; }
+.result-card {
+  background:var(--card); border-radius:16px; padding:24px; animation:fadeUp .4s ease;
+}
+.result-card .who { font-size:26px; font-weight:900; color:var(--accent2); margin-bottom:8px; }
+.result-card .action { font-size:18px; color:var(--text); }
+@keyframes fadeUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+
+/* ── Dice ── */
+.dice-area { margin:20px auto; }
+.dice-display {
+  display:flex; justify-content:center; gap:20px; margin-bottom:16px;
+}
+.dice-cube {
+  width:90px; height:90px; background:var(--card); border-radius:20px;
+  display:flex; align-items:center; justify-content:center; font-size:48px;
+  transition:transform .3s ease;
+}
+.dice-cube.rolling { animation:diceShake .12s infinite alternate; }
+@keyframes diceShake { from{transform:rotate(-8deg)} to{transform:rotate(8deg)} }
+
+.dice-result { font-size:22px; font-weight:700; margin-top:8px; }
+
+/* ── Number Bomb ── */
+.bomb-range { font-size:14px; color:var(--sub); margin-bottom:8px; }
+.bomb-display { font-size:60px; font-weight:900; margin:16px 0; letter-spacing:4px; color:var(--gold); }
+.bomb-hint { font-size:15px; color:var(--sub); margin-bottom:20px; }
+.bomb-input {
+  width:120px; padding:12px; text-align:center; font-size:28px; font-weight:700;
+  background:var(--card); border:2px solid var(--accent); color:var(--text);
+  border-radius:14px; outline:none;
+}
+.bomb-status { margin-top:12px; font-size:13px; color:var(--sub); }
+.bomb-boom { color:var(--accent); font-size:48px; animation:diceShake .15s infinite; }
+
+/* ── King ── */
+.king-cards { display:flex; justify-content:center; gap:10px; flex-wrap:wrap; margin:12px 0; }
+.king-card {
+  width:70px; height:100px; background:var(--card); border-radius:12px;
+  display:flex; align-items:center; justify-content:center; font-size:28px;
+  cursor:pointer; border:2px solid transparent; transition:all .2s;
+}
+.king-card.revealed { border-color:var(--gold); background:#2a1f0a; }
+.king-card.king { border-color:var(--accent); background:#2a0a0f; animation:pulse .6s infinite alternate; }
+@keyframes pulse { from{box-shadow:0 0 8px rgba(233,68,96,.4)} to{box-shadow:0 0 20px rgba(233,68,96,.8)} }
+
+/* ── Truth or Dare ── */
+.td-display { margin:16px auto; }
+.td-question {
+  background:var(--card); border-radius:16px; padding:28px 20px; min-height:120px;
+  display:flex; align-items:center; justify-content:center; font-size:18px;
+  line-height:1.6;
+}
+.td-btns { display:flex; gap:12px; justify-content:center; margin-top:12px; }
+
+/* ── Shared ── */
+.btn {
+  border:none; border-radius:25px; padding:12px 28px; font-size:16px;
+  font-weight:700; cursor:pointer; transition:transform .1s; letter-spacing:1px;
+}
+.btn:active { transform:scale(.95); }
+.btn-red { background:var(--accent); color:#fff; }
+.btn-gold { background:var(--gold); color:#1a1a1a; }
+.btn-blue { background:var(--blue); color:#fff; }
+.btn-green { background:var(--green); color:#fff; }
+.btn-purple { background:var(--purple); color:#fff; }
+.btn-outline { background:transparent; border:2px solid var(--accent); color:var(--accent); }
+
+.players-bar { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:16px; }
+.players-bar .label { font-size:13px; color:var(--sub); }
+.players-bar .player-tag {
+  background:var(--card); border-radius:20px; padding:6px 12px; font-size:13px;
+  display:flex; align-items:center; gap:6px;
+}
+.player-tag .remove { cursor:pointer; color:var(--accent); font-size:14px; }
+.add-player-btn {
+  background:var(--card); color:var(--green); border:1px dashed var(--green);
+  border-radius:20px; padding:6px 14px; font-size:13px; cursor:pointer;
+}
+
+/* ── Toast ── */
+.toast {
+  position:fixed; bottom:30px; left:50%; transform:translateX(-50%);
+  background:var(--card); color:var(--text); padding:12px 24px;
+  border-radius:25px; font-size:14px; z-index:99; opacity:0;
+  transition:opacity .3s; pointer-events:none;
+  box-shadow:0 4px 20px rgba(0,0,0,.5);
+}
+.toast.show { opacity:1; }
+
+/* ── Modal ── */
+.modal-overlay {
+  position:fixed; inset:0; background:rgba(0,0,0,.7); z-index:50;
+  display:flex; align-items:center; justify-content:center; padding:20px;
+}
+.modal {
+  background:var(--card); border-radius:20px; padding:24px; width:100%; max-width:360px;
+  text-align:center;
+}
+.modal h3 { margin-bottom:12px; font-size:20px; }
+.modal input {
+  width:100%; padding:14px; background:#0f0f1a; border:1px solid #333;
+  color:var(--text); border-radius:12px; font-size:16px; margin-bottom:12px; outline:none;
+}
+.modal input:focus { border-color:var(--accent); }
+.modal-btns { display:flex; gap:10px; justify-content:center; margin-top:12px; }
+</style>
+</head>
+<body>
+
+<!-- ── Home ── -->
+<div class="home" id="home">
+  <h1>🍻 酒局小游戏</h1>
+  <p class="subtitle">点击游戏开始 · 手机端体验最佳</p>
+  <div class="game-grid">
+    <div class="game-card c1" onclick="openGame('spinner')">
+      <span class="icon">🎯</span>
+      <div class="name">转盘惩罚</div>
+      <div class="hint">随机抽人，做动作</div>
+    </div>
+    <div class="game-card c2" onclick="openGame('dice')">
+      <span class="icon">🎲</span>
+      <div class="name">骰子对决</div>
+      <div class="hint">比大小，输的喝</div>
+    </div>
+    <div class="game-card c3" onclick="openGame('bomb')">
+      <span class="icon">💣</span>
+      <div class="name">数字炸弹</div>
+      <div class="hint">踩中数字，干了</div>
+    </div>
+    <div class="game-card c4" onclick="openGame('king')">
+      <span class="icon">👑</span>
+      <div class="name">国王游戏</div>
+      <div class="hint">国王发号施令</div>
+    </div>
+    <div class="game-card c5" onclick="openGame('truthordare')">
+      <span class="icon">❓</span>
+      <div class="name">真心话大冒险</div>
+      <div class="hint">真心话还是大冒险</div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Game: Spinner ── -->
+<div class="game-page" id="game-spinner">
+  <div class="top-bar">
+    <button class="back-btn" onclick="goHome()">←</button>
+    <div class="game-title">🎯 转盘惩罚</div>
+  </div>
+  <div class="game-body">
+    <div class="players-bar" id="spin-players"></div>
+    <div class="spinner-wrap">
+      <div class="spinner-arrow">▼</div>
+      <canvas class="spinner-canvas" id="spin-canvas" width="520" height="520"></canvas>
+    </div>
+    <button class="spin-btn" id="spin-btn" onclick="spinWheel()">🎰 开始旋转</button>
+    <div class="result-area" id="spin-result"></div>
+  </div>
+</div>
+
+<!-- ── Game: Dice ── -->
+<div class="game-page" id="game-dice">
+  <div class="top-bar">
+    <button class="back-btn" onclick="goHome()">←</button>
+    <div class="game-title">🎲 骰子对决</div>
+  </div>
+  <div class="game-body">
+    <div class="players-bar" id="dice-players"></div>
+    <p style="color:var(--sub);font-size:14px;margin:12px 0;" id="dice-opponent">点击摇骰子</p>
+    <div class="dice-area">
+      <div class="dice-display">
+        <div class="dice-cube" id="dice1">⚀</div>
+        <div class="dice-cube" id="dice2">⚀</div>
+      </div>
+      <div class="dice-result" id="dice-msg"></div>
+    </div>
+    <button class="btn btn-blue" onclick="rollDice()" id="dice-btn">🎲 摇骰子</button>
+  </div>
+</div>
+
+<!-- ── Game: Number Bomb ── -->
+<div class="game-page" id="game-bomb">
+  <div class="top-bar">
+    <button class="back-btn" onclick="goHome()">←</button>
+    <div class="game-title">💣 数字炸弹</div>
+  </div>
+  <div class="game-body">
+    <div class="bomb-range" id="bomb-range">范围: 1 - 100</div>
+    <div class="bomb-display" id="bomb-display">?</div>
+    <div class="bomb-hint" id="bomb-hint">输入一个数字，避开炸弹</div>
+    <input type="number" class="bomb-input" id="bomb-input" min="1" max="100" placeholder="?">
+    <br>
+    <button class="btn btn-purple" onclick="guessBomb()" style="margin-top:12px;">💣 猜！</button>
+    <div class="bomb-status" id="bomb-status"></div>
+    <button class="btn btn-outline" onclick="resetBomb()" style="margin-top:16px;">🔄 重新开始</button>
+  </div>
+</div>
+
+<!-- ── Game: King ── -->
+<div class="game-page" id="game-king">
+  <div class="top-bar">
+    <button class="back-btn" onclick="goHome()">←</button>
+    <div class="game-title">👑 国王游戏</div>
+  </div>
+  <div class="game-body">
+    <div class="players-bar" id="king-players"></div>
+    <p style="color:var(--sub);font-size:14px;margin:8px 0;">每人选一张牌，拿到👑的是国王</p>
+    <div class="king-cards" id="king-cards"></div>
+    <div class="result-area" id="king-result"></div>
+    <button class="btn btn-gold" onclick="resetKing()" style="margin-top:8px;">🔄 重新洗牌</button>
+  </div>
+</div>
+
+<!-- ── Game: Truth or Dare ── -->
+<div class="game-page" id="game-truthordare">
+  <div class="top-bar">
+    <button class="back-btn" onclick="goHome()">←</button>
+    <div class="game-title">❓ 真心话大冒险</div>
+  </div>
+  <div class="game-body">
+    <div class="td-display">
+      <div class="td-question" id="td-question">选择真心话还是大冒险</div>
+    </div>
+    <div class="td-btns">
+      <button class="btn btn-blue" onclick="getTD('truth')">💬 真心话</button>
+      <button class="btn btn-red" onclick="getTD('dare')">🔥 大冒险</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Toast ── -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════
+//  Core: Player Management
+// ═══════════════════
+const STORAGE_KEY = 'drink_players';
+let players = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+if (players.length === 0) {
+  players = ['玩家1', '玩家2', '玩家3', '玩家4'];
+  savePlayers();
+}
+
+function savePlayers() { localStorage.setItem(STORAGE_KEY, JSON.stringify(players)); }
+
+function addPlayer(name) {
+  name = (name || '').trim();
+  if (!name) return toast('名字不能为空');
+  if (players.includes(name)) return toast('名字重复了');
+  players.push(name);
+  savePlayers();
+  refreshAll();
+}
+
+function removePlayer(name) {
+  if (players.length <= 2) return toast('至少留2个人');
+  players = players.filter(p => p !== name);
+  savePlayers();
+  refreshAll();
+}
+
+function renderPlayerBar(containerId, gameKey) {
+  const el = document.getElementById(containerId);
+  if (!el) return;
+  el.innerHTML = `
+    <span class="label">👥</span>
+    ${players.map(p => `<span class="player-tag">${p} <span class="remove" onclick="removePlayer('${p}')">×</span></span>`).join('')}
+    <span class="add-player-btn" onclick="showAddPlayer()">+</span>
+  `;
+}
+
+function showAddPlayer() {
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay';
+  overlay.innerHTML = `
+    <div class="modal">
+      <h3>添加玩家</h3>
+      <input id="new-player-name" placeholder="输入名字" autofocus>
+      <div class="modal-btns">
+        <button class="btn btn-green" id="confirm-add">确认</button>
+        <button class="btn btn-outline" id="cancel-add">取消</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+  const input = overlay.querySelector('#new-player-name');
+  overlay.querySelector('#confirm-add').onclick = () => { addPlayer(input.value); overlay.remove(); };
+  overlay.querySelector('#cancel-add').onclick = () => overlay.remove();
+  overlay.onclick = e => { if (e.target === overlay) overlay.remove(); };
+  setTimeout(() => input.focus(), 100);
+}
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._t);
+  t._t = setTimeout(() => t.classList.remove('show'), 1800);
+}
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function goHome() {
+  document.querySelectorAll('.game-page').forEach(p => p.classList.remove('active'));
+  document.getElementById('home').style.display = 'block';
+}
+function openGame(key) {
+  document.getElementById('home').style.display = 'none';
+  document.querySelectorAll('.game-page').forEach(p => p.classList.remove('active'));
+  document.getElementById('game-' + key).classList.add('active');
+  refreshAll();
+  if (key === 'king') resetKing();
+  if (key === 'bomb') resetBomb();
+}
+
+// ═══════════════════
+//  Game 1: Spinner
+// ═══════════════════
+const punishments = [
+  '干一杯 🍺', '喝半杯 🥃', '自拍发朋友圈 📸', '模仿左手写字 ✍️',
+  '学大猩猩走一圈 🦍', '选一个人喝 🎯', '做10个俯卧撑 💪', '唱两句歌 🎤',
+  '说句绕口令 🗣️', '全场最丑自拍 🤳', '闭眼倒酒，敢喝就喝 🍷',
+  '和左边的人交杯 🤝', '脱一只袜子 🧦', '大喊三声我是菜鸡 🐔',
+];
+
+let spinCtx = null;
+function drawSpinner(highlightIdx = -1) {
+  const canvas = document.getElementById('spin-canvas');
+  if (!spinCtx) spinCtx = canvas.getContext('2d');
+  const ctx = spinCtx;
+  const cx = 260, cy = 260, r = 240;
+  ctx.clearRect(0, 0, 520, 520);
+
+  const total = players.length;
+  const colors = ['#e94560','#f0c040','#2ecc71','#3498db','#9b59b6','#e67e22','#1abc9c','#e74c3c'];
+  for (let i = 0; i < total; i++) {
+    const start = (i / total) * Math.PI * 2 - Math.PI / 2;
+    const end = ((i + 1) / total) * Math.PI * 2 - Math.PI / 2;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, r, start, end);
+    ctx.fillStyle = highlightIdx === i ? '#fff' : colors[i % colors.length];
+    ctx.fill();
+    ctx.strokeStyle = '#0f0f1a';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    // text
+    const mid = (start + end) / 2;
+    const tx = cx + Math.cos(mid) * (r * 0.65);
+    const ty = cy + Math.sin(mid) * (r * 0.65);
+    ctx.save();
+    ctx.translate(tx, ty);
+    ctx.rotate(mid + Math.PI / 2);
+    ctx.fillStyle = highlightIdx === i ? '#000' : '#fff';
+    ctx.font = 'bold 15px "PingFang SC","Microsoft YaHei",sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(players[i].length > 5 ? players[i].slice(0,4)+'…' : players[i], 0, 0);
+    ctx.restore();
+  }
+  // center circle
+  ctx.beginPath();
+  ctx.arc(cx, cy, 40, 0, Math.PI * 2);
+  ctx.fillStyle = '#0f0f1a';
+  ctx.fill();
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 13px "PingFang SC","Microsoft YaHei",sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('🎯', cx, cy + 5);
+}
+
+let spinning = false;
+function spinWheel() {
+  if (spinning) return;
+  spinning = true;
+  const btn = document.getElementById('spin-btn');
+  btn.disabled = true;
+  document.getElementById('spin-result').innerHTML = '';
+
+  const total = players.length;
+  const target = Math.floor(Math.random() * total);
+  const spins = 5 + Math.floor(Math.random() * 4); // 5-8 full rotations
+  const totalAngle = spins * 360 + (target / total) * 360;
+  const duration = 3000 + Math.random() * 1500;
+  const startTime = Date.now();
+
+  function animate() {
+    const elapsed = Date.now() - startTime;
+    const progress = Math.min(elapsed / duration, 1);
+    // easeOutCubic
+    const eased = 1 - Math.pow(1 - progress, 3);
+    const angle = eased * totalAngle;
+    const canvas = document.getElementById('spin-canvas');
+    canvas.style.transform = `rotate(${angle}deg)`;
+
+    // highlight
+    const currentIdx = Math.floor(((angle % 360) / 360) * total) % total;
+    const reversedIdx = (total - currentIdx) % total;
+    drawSpinner(reversedIdx);
+
+    if (progress < 1) {
+      requestAnimationFrame(animate);
+    } else {
+      // done
+      spinning = false;
+      btn.disabled = false;
+      canvas.style.transform = `rotate(${totalAngle % 360}deg)`;
+      const winner = players[target];
+      const punishment = punishments[Math.floor(Math.random() * punishments.length)];
+      document.getElementById('spin-result').innerHTML = `
+        <div class="result-card">
+          <div class="who">🎉 ${winner}</div>
+          <div class="action">${punishment}</div>
+        </div>
+      `;
+    }
+  }
+  requestAnimationFrame(animate);
+}
+
+// ═══════════════════
+//  Game 2: Dice
+// ═══════════════════
+let diceTarget = Math.floor(Math.random() * 6) + 1;
+function rollDice() {
+  const btn = document.getElementById('dice-btn');
+  btn.disabled = true;
+  const d1 = document.getElementById('dice1');
+  const d2 = document.getElementById('dice2');
+  d1.classList.add('rolling');
+  d1.classList.add('rolling');
+
+  const faces = ['⚀','⚁','⚂','⚃','⚄','⚅'];
+  let count = 0;
+  const interval = setInterval(() => {
+    d1.textContent = faces[Math.floor(Math.random() * 6)];
+    d2.textContent = faces[Math.floor(Math.random() * 6)];
+    count++;
+    if (count >= 12) {
+      clearInterval(interval);
+      d1.classList.remove('rolling');
+      d2.classList.remove('rolling');
+      const v1 = Math.floor(Math.random() * 6) + 1;
+      const v2 = Math.floor(Math.random() * 6) + 1;
+      d1.textContent = faces[v1 - 1];
+      d2.textContent = faces[v2 - 1];
+      const total = v1 + v2;
+      document.getElementById('dice-msg').textContent = `点数: ${total}`;
+      const target = Math.floor(Math.random() * 6 * 2) + 2;
+      if (total > target) {
+        document.getElementById('dice-msg').textContent += `  > ${target} · 安全！😮‍💨`;
+      } else if (total < target) {
+        document.getElementById('dice-msg').textContent += `  < ${target} · 喝！🍻`;
+      } else {
+        document.getElementById('dice-msg').textContent += `  = ${target} · 平局，再摇一次！`;
+      }
+      btn.disabled = false;
+    }
+  }, 100);
+}
+
+// ═══════════════════
+//  Game 3: Number Bomb
+// ═══════════════════
+let bombNumber, bombLow, bombHigh;
+function resetBomb() {
+  bombLow = 1; bombHigh = 100;
+  bombNumber = Math.floor(Math.random() * 100) + 1;
+  document.getElementById('bomb-range').textContent = `范围: ${bombLow} - ${bombHigh}`;
+  document.getElementById('bomb-display').textContent = '?';
+  document.getElementById('bomb-hint').textContent = '输入一个数字，避开炸弹';
+  document.getElementById('bomb-status').textContent = '';
+  document.getElementById('bomb-input').value = '';
+  document.getElementById('bomb-input').max = 100;
+  document.getElementById('bomb-input').min = 1;
+}
+function guessBomb() {
+  const input = document.getElementById('bomb-input');
+  const val = parseInt(input.value);
+  if (isNaN(val) || val < bombLow || val > bombHigh) {
+    return toast(`请输入 ${bombLow}-${bombHigh} 之间的数字`);
+  }
+  if (val === bombNumber) {
+    document.getElementById('bomb-display').innerHTML = `<span class="bomb-boom">💥 BOOM!</span>`;
+    document.getElementById('bomb-hint').textContent = `炸弹就是 ${bombNumber}！你踩中了！`;
+    document.getElementById('bomb-status').textContent = '🍻 干了这杯！';
+    return;
+  }
+  if (val < bombNumber) {
+    bombLow = val + 1;
+  } else {
+    bombHigh = val - 1;
+  }
+  document.getElementById('bomb-range').textContent = `范围: ${bombLow} - ${bombHigh}`;
+  document.getElementById('bomb-hint').textContent = `安全！范围缩小了…`;
+  document.getElementById('bomb-status').textContent = '';
+  document.getElementById('bomb-input').value = '';
+  document.getElementById('bomb-input').max = bombHigh;
+  document.getElementById('bomb-input').min = bombLow;
+  if (bombLow === bombHigh) {
+    document.getElementById('bomb-display').innerHTML = `<span class="bomb-boom">💥 无路可逃！</span>`;
+    document.getElementById('bomb-hint').textContent = `炸弹就是 ${bombNumber}！`;
+    document.getElementById('bomb-status').textContent = '🍻 下一个人的回合，干了！';
+  }
+}
+
+// ═══════════════════
+//  Game 4: King Game
+// ═══════════════════
+let kingCards = [];
+let kingRevealed = [];
+function resetKing() {
+  const n = players.length;
+  kingCards = Array.from({length: n}, (_, i) => i === 0 ? '👑' : ['🃏','🎴','🂡','🂦','🂮','🂱','🂶'][i] || '🃏');
+  kingCards = shuffle(kingCards);
+  kingRevealed = new Array(n).fill(false);
+  renderKingCards();
+  document.getElementById('king-result').innerHTML = '';
+}
+function renderKingCards() {
+  const el = document.getElementById('king-cards');
+  el.innerHTML = kingCards.map((_, i) => {
+    const cls = kingRevealed[i] ? (kingCards[i] === '👑' ? 'king-card revealed king' : 'king-card revealed') : 'king-card';
+    const txt = kingRevealed[i] ? kingCards[i] : '❓';
+    const onclick = kingRevealed[i] ? '' : `onclick="revealKing(${i})"`;
+    return `<div class="${cls}" ${onclick}>${txt}</div>`;
+  }).join('');
+}
+function revealKing(i) {
+  kingRevealed[i] = true;
+  renderKingCards();
+
+  const totalRevealed = kingRevealed.filter(Boolean).length;
+  const kingIdx = kingCards.indexOf('👑');
+
+  if (kingCards[i] === '👑') {
+    document.getElementById('king-result').innerHTML = `
+      <div class="result-card">
+        <div class="who">👑 ${players[i]} 是国王！</div>
+        <div class="action">国王指定任何人做任何事！</div>
+      </div>`;
+  }
+
+  if (totalRevealed >= players.length && kingIdx >= 0) {
+    document.getElementById('king-result').innerHTML = `
+      <div class="result-card">
+        <div class="who">👑 ${players[kingIdx]} 是国王！</div>
+        <div class="action">所有牌已翻开 · 国王请下命令！</div>
+      </div>`;
+  }
+}
+
+// ═══════════════════
+//  Game 5: Truth or Dare
+// ═══════════════════
+const truths = [
+  '上次哭是什么时候？因为什么？', '暗恋过身边的谁吗？', '做过最尴尬的事是什么？',
+  '手机里最不想让人看到的 App 是什么？', '上一次撒谎是什么时候？对谁？',
+  '如果必须选在场一个人接吻，选谁？', '最害怕失去的东西是什么？',
+  '说一个从来没告诉过别人的秘密', '你觉得自己最丑的照片是哪张？给大家看看',
+  '在座你最欣赏谁？为什么？', '上一次尿床是什么时候？🙊',
+  '如果你能改变自己一件事，会是什么？',
+];
+const dares = [
+  '和右边的人喝交杯酒 🍻', '给第三个微信联系人发"我想你了" 💬', '模仿一个明星讲话，让大家猜',
+  '闭眼喂左边的人吃一口东西 🍟', '做 10 个深蹲，边做边唱两只老虎 🎤',
+  '脱掉上衣保持一轮（室内） 👕', '对着窗外大喊三声"我好帅/美" 📢',
+  '用嘴叼杯子给右边的人喂一口酒 🥃', '学鸭子走路绕场一圈 🦆',
+  '选一个人公主抱，能抱起来就免喝 💪', '摆一个最丑的表情，拍一张合照 🤪',
+  '把桌上的东西都舔一口（筷子等安全物品） 👅',
+];
+
+function getTD(type) {
+  const list = type === 'truth' ? truths : dares;
+  const q = list[Math.floor(Math.random() * list.length)];
+  const emoji = type === 'truth' ? '💬' : '🔥';
+  document.getElementById('td-question').textContent = `${emoji} ${q}`;
+}
+
+// ═══════════════════
+//  Init
+// ═══════════════════
+function refreshAll() {
+  renderPlayerBar('spin-players', 'spinner');
+  renderPlayerBar('dice-players', 'dice');
+  renderPlayerBar('king-players', 'king');
+  drawSpinner();
+}
+
+refreshAll();
+resetBomb();
+resetKing();
+
+// Register service worker for offline
+if ('serviceWorker' in navigator) {
+  // minimal offline support — just cache the page
+}
+</script>
+</body>
+</html>
